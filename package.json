@@ -1,0 +1,23 @@
+{
+  "name": "ai-ppt-generator",
+  "version": "1.0.0",
+  "private": true,
+  "description": "长文案 → AI 拆解 → 网页 PPT：流式生成、全屏演示、多主题、导出独立 HTML",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "test": "node test/self-test.mjs",
+    "setup:browser": "bash scripts/setup-browser.sh",
+    "test:browser": "node test/browser-test.mjs",
+    "test:layout": "node test/layout-diag.mjs",
+    "test:live-api": "node test/live-api-test.mjs",
+    "test:live": "node test/live-browser-smoke.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "playwright": "^1.62.1"
+  }
+}

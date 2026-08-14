@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="sky">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="长文案 → AI 拆解 → 网页 PPT：流式生成、全屏演示、多主题、导出独立 HTML">
+  <title>AI PPT 生成器</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%232f6fed'/%3E%3Crect x='18' y='28' width='64' height='44' rx='6' fill='white'/%3E%3Cpath d='M38 44h24M38 54h16' stroke='%232f6fed' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+
+  <!-- ============ 输入视图 ============ -->
+  <main id="input-view" class="view">
+    <section class="hero">
+      <h1>长文案 <span class="hero-arrow">→</span> AI 拆解 <span class="hero-arrow">→</span> 网页 PPT</h1>
+      <p class="hero-sub">粘贴长文案，AI 自动拆解为多页演示结构；支持流式生成进度、全屏演示、键盘/触屏翻页、4 套配色主题，并可导出为可离线打开的独立 HTML 文件。</p>
+    </section>
+
+    <section class="panel">
+      <textarea id="text-input" spellcheck="false"
+        placeholder="在此粘贴长文案…（支持中文/英文，建议 200 字以上，最多 10 万字）"></textarea>
+      <div class="input-meta">
+        <span id="char-count">0 字</span>
+        <button id="sample-btn" class="ghost" type="button">填入示例文案</button>
+      </div>
+
+      <details class="settings">
+        <summary>⚙️ 高级设置（API 地址 / 模型 / Key · 可临时填写）</summary>
+        <div class="settings-grid">
+          <label class="field">
+            <span>API 地址（OpenAI 兼容接口）</span>
+            <input id="api-base" type="url" autocomplete="off" spellcheck="false" placeholder="https://api.deepseek.com/v1">
+            <small>留空 = 使用服务器默认（<span id="api-base-hint">加载中…</span>）。公网地址必须 https。</small>
+          </label>
+          <label class="field">
+            <span>模型 ID</span>
+            <input id="model-input" list="model-suggestions" autocomplete="off" spellcheck="false" placeholder="deepseek-v4-pro">
+            <datalist id="model-suggestions">
+              <option value="deepseek-v4-pro"></option>
+              <option value="deepseek-v4-flash"></option>
+              <option value="deepseek-chat"></option>
+              <option value="deepseek-reasoner"></option>
+            </datalist>
+            <small>留空 = 使用服务器默认（<span id="model-hint">加载中…</span>）。</small>
+          </label>
+          <label class="field">
+            <span>API Key（可选）</span>
+            <input id="api-key" type="password" autocomplete="off" placeholder="sk-…（服务器未配置时填写）">
+            <small>仅保存在本浏览器会话内存中，不会写入服务器磁盘。</small>
+          </label>
+        </div>
+        <p class="settings-note">以上均为「临时填写」：仅随本次请求发送、不写入服务器；API 地址与模型会记住在本浏览器（localStorage），Key 不会保存。</p>
+      </details>
+
+      <button id="generate-btn" class="primary" type="button">✨ 生成 PPT</button>
+    </section>
+
+    <p class="hint">快捷键：空格 / ←→ 翻页 · F 全屏 · Esc 退出演示 · 触屏左右滑动翻页</p>
+  </main>
+
+  <!-- ============ 生成中视图 ============ -->
+  <main id="generating-view" class="view hidden">
+    <section class="panel gen-card">
+      <div class="gen-stage">
+        <span class="spinner" aria-hidden="true"></span>
+        <span id="gen-status">正在连接生成服务…</span>
+        <span id="gen-timer" class="gen-timer"></span>
+        <button id="cancel-btn" class="ghost small" type="button">取消</button>
+      </div>
+      <div class="gen-stages" aria-hidden="true">
+        <span class="stage-chip" id="chip-connect">① 连接服务</span>
+        <span class="stage-arrow">→</span>
+        <span class="stage-chip" id="chip-stream">② AI 拆解</span>
+        <span class="stage-arrow">→</span>
+        <span class="stage-chip" id="chip-done">③ 完成</span>
+      </div>
+      <div class="progress"><div id="progress-bar"></div></div>
+      <p class="gen-meta" id="gen-meta">正在等待模型响应…</p>
+      <pre id="gen-stream" aria-live="polite"></pre>
+      <p class="gen-foot">正在接收模型实时输出，可在此观察生成过程；完成后自动进入演示。</p>
+    </section>
+  </main>
+
+  <!-- ============ 演示视图 ============ -->
+  <main id="present-view" class="view hidden">
+    <header id="present-toolbar">
+      <span class="brand">🎬 AI PPT</span>
+      <button id="back-btn" class="ghost small" type="button">← 编辑</button>
+      <span class="toolbar-spacer"></span>
+      <select id="theme-select" title="切换配色主题" aria-label="切换配色主题"></select>
+      <button id="fullscreen-btn" class="ghost small" type="button">⛶ 全屏</button>
+      <button id="export-btn" class="ghost small" type="button">⬇ 导出</button>
+    </header>
+
+    <div id="stage-wrap">
+      <div id="stage"><div id="slide-root"></div></div>
+    </div>
+
+    <nav id="deck-nav" aria-label="翻页">
+      <button id="prev-btn" type="button" title="上一页 (←)">◀</button>
+      <span id="page-indicator">1 / 1</span>
+      <button id="next-btn" type="button" title="下一页 (→)">▶</button>
+      <span id="slide-title-mini"></span>
+    </nav>
+    <div id="dots" aria-label="页面进度"></div>
+  </main>
+
+  <div id="toast" role="status"></div>
+
+  <script src="/export-builder.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
