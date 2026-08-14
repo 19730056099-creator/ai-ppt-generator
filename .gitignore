@@ -4,3 +4,8 @@ node_modules/
 .env
 test/output/
 *.log
+
+# GitHub CLI 工具与凭据（含 OAuth token，绝不提交）
+.gh-cli/
+.gh-config/
+.ssh-known_hosts
